@@ -75,8 +75,8 @@ class BoardScribeEndpointUntimedRowGoldenTest extends TestCase {
 			[
 				'title'   => 'Regular Meeting',
 				'date'    => '2026/03/12',
-				'agenda'  => '<a href="https://example.com/a.pdf" aria-label="View Agenda for 2026/03/12">View Agenda</a>',
-				'minutes' => '<a href="https://example.com/m.pdf" aria-label="View Minutes for 2026/03/12">View Minutes</a>',
+				'agenda'  => '<a href="https://example.com/a.pdf" aria-label="View Agenda for Regular Meeting on 2026/03/12">View Agenda</a>',
+				'minutes' => '<a href="https://example.com/m.pdf" aria-label="View Minutes for Regular Meeting on 2026/03/12">View Minutes</a>',
 			],
 			$this->row( $id )
 		);
@@ -116,7 +116,7 @@ class BoardScribeEndpointUntimedRowGoldenTest extends TestCase {
 				'title'   => 'Regular Meeting',
 				'date'    => '2026/03',
 				'agenda'  => 'Meeting not held',
-				'minutes' => '<a href="https://example.com/m.pdf" aria-label="View Minutes for 2026/03">View Minutes</a>',
+				'minutes' => '<a href="https://example.com/m.pdf" aria-label="View Minutes for Regular Meeting on 2026/03">View Minutes</a>',
 			],
 			$this->row( $id )
 		);
@@ -176,8 +176,8 @@ class BoardScribeEndpointUntimedRowGoldenTest extends TestCase {
 			[
 				'title'   => 'Regular Meeting',
 				'date'    => 'TBD',
-				'agenda'  => '<a href="https://example.com/a.pdf" aria-label="View Agenda for TBD">View Agenda</a>',
-				'minutes' => '<a href="https://example.com/m.pdf" aria-label="View Minutes for TBD">View Minutes</a>',
+				'agenda'  => '<a href="https://example.com/a.pdf" aria-label="View Agenda for Regular Meeting on TBD">View Agenda</a>',
+				'minutes' => '<a href="https://example.com/m.pdf" aria-label="View Minutes for Regular Meeting on TBD">View Minutes</a>',
 			],
 			$row
 		);
