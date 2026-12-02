@@ -1,5 +1,5 @@
 import { escapeAttribute, escapeHTML } from '@wordpress/escape-html';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { i18n } from '../config';
 
 const maxSlots = 7;
@@ -42,6 +42,35 @@ export function calculatePaginationSlots( current, total ) {
 }
 
 /**
+ * Accessible name for an instance's pagination <nav>.
+ *
+ * Landmarks of the same type need distinct names, so the generic
+ * "Pagination" is not enough once a page holds several BoardScribe
+ * instances (or a theme/plugin adds its own pagination). One instance is
+ * "Meeting table pagination"; with several, each is numbered in document
+ * order ("Meeting table 2 pagination").
+ *
+ * @param {HTMLElement} element - The pagination container element.
+ * @return {string} The nav's aria-label.
+ */
+export function getPaginationLabel( element ) {
+	const wrap = element.closest ? element.closest( '.edbs-boardscribe-wrap' ) : null;
+	const wraps = wrap
+		? Array.from( ( element.ownerDocument || document ).querySelectorAll( '.edbs-boardscribe-wrap' ) )
+		: [];
+	const position = wraps.indexOf( wrap ) + 1;
+
+	if ( wraps.length > 1 && position > 0 ) {
+		return sprintf(
+			/* translators: %d: position of this meeting table among the tables on the page */
+			i18n.paginationNumbered || __( 'Meeting table %d pagination', 'boardscribe' ),
+			position
+		);
+	}
+	return i18n.pagination || __( 'Meeting table pagination', 'boardscribe' );
+}
+
+/**
  * Builds the default pagination controls and wires them to goToPage().
  * Used when a template doesn't override renderPagination.
  *
@@ -53,7 +82,7 @@ export function calculatePaginationSlots( current, total ) {
 export function defaultRenderPagination( data, instanceCfg, element, goToPage ) {
 	let pagination = '';
 	if ( data.max_num_pages > 1 ) {
-		pagination += '<nav aria-label="' + escapeAttribute( i18n.pagination || __( 'Pagination', 'boardscribe' ) ) + '">' +
+		pagination += '<nav aria-label="' + escapeAttribute( getPaginationLabel( element ) ) + '">' +
 			'<div class="edbs-pagination-buttons">';
 
 		if ( data.current_page > 1 ) {

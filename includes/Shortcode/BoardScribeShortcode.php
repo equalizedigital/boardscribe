@@ -147,19 +147,21 @@ class BoardScribeShortcode {
 				// automatically — see FieldRegistry::rest_arg_map().
 				'restArgMap' => FieldRegistry::rest_arg_map(),
 				'i18n'       => [
-					'colTitle'       => __( 'Title', 'boardscribe' ),
-					'colDate'        => __( 'Date', 'boardscribe' ),
-					'colAgenda'      => __( 'Agenda', 'boardscribe' ),
-					'colMinutes'     => __( 'Minutes', 'boardscribe' ),
-					'previous'       => __( 'Previous', 'boardscribe' ),
-					'next'           => __( 'Next', 'boardscribe' ),
-					'previousPage'   => __( 'Previous Page', 'boardscribe' ),
-					'nextPage'       => __( 'Next Page', 'boardscribe' ),
-					'pagination'     => __( 'Pagination', 'boardscribe' ),
+					'colTitle'           => __( 'Title', 'boardscribe' ),
+					'colDate'            => __( 'Date', 'boardscribe' ),
+					'colAgenda'          => __( 'Agenda', 'boardscribe' ),
+					'colMinutes'         => __( 'Minutes', 'boardscribe' ),
+					'previous'           => __( 'Previous', 'boardscribe' ),
+					'next'               => __( 'Next', 'boardscribe' ),
+					'previousPage'       => __( 'Previous Page', 'boardscribe' ),
+					'nextPage'           => __( 'Next Page', 'boardscribe' ),
+					'pagination'         => __( 'Meeting table pagination', 'boardscribe' ),
+					/* translators: %d: position of this meeting table among the tables on the page */
+					'paginationNumbered' => __( 'Meeting table %d pagination', 'boardscribe' ),
 					/* translators: %s: page number */
-					'pageNum'        => __( 'Page %s', 'boardscribe' ),
+					'pageNum'            => __( 'Page %s', 'boardscribe' ),
 					/* translators: 1: first entry number, 2: last entry number, 3: total entries */
-					'showingEntries' => __( 'Showing %1$s to %2$s of %3$s entries', 'boardscribe' ),
+					'showingEntries'     => __( 'Showing %1$s to %2$s of %3$s entries', 'boardscribe' ),
 				],
 			]
 		);
