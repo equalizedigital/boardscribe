@@ -436,6 +436,7 @@ class BoardScribeEndpoint {
 		}
 
 		$open_links_new_window = ! empty( $format_args['open_links_new_window'] );
+		$meeting_title         = (string) get_the_title( $post_id );
 
 		/**
 		 * Filters the built agenda link markup. A callback that rebuilds the
@@ -458,17 +459,20 @@ class BoardScribeEndpoint {
 		 * @param string $formatted_date        The formatted date string used to build $link.
 		 * @param string $time_markup           The meeting time markup ('' when it has none); pass it as
 		 *                                      build_link()'s fifth argument to keep it in the aria-label.
+		 * @param string $meeting_title         The meeting's title, unescaped; pass it as build_link()'s
+		 *                                      sixth argument to keep it in the aria-label.
 		 */
 		$agenda_item = $agenda_url
 			? apply_filters(
 				'edbs_agenda_link',
-				self::build_link( $agenda_url, $agenda_link_label, $formatted_date, $open_links_new_window, $time_markup ),
+				self::build_link( $agenda_url, $agenda_link_label, $formatted_date, $open_links_new_window, $time_markup, $meeting_title ),
 				$agenda_url,
 				$agenda_link_label,
 				$open_links_new_window,
 				$post_id,
 				$formatted_date,
-				$time_markup
+				$time_markup,
+				$meeting_title
 			)
 			: '<span class="sr-text screen-reader-text">' . esc_html__( 'Agenda not available', 'boardscribe' ) . '</span>';
 
@@ -485,22 +489,25 @@ class BoardScribeEndpoint {
 		 * @param string $formatted_date        The formatted date string used to build $link.
 		 * @param string $time_markup           The meeting time markup ('' when it has none); pass it as
 		 *                                      build_link()'s fifth argument to keep it in the aria-label.
+		 * @param string $meeting_title         The meeting's title, unescaped; pass it as build_link()'s
+		 *                                      sixth argument to keep it in the aria-label.
 		 */
 		$minutes_item = $minutes_url
 			? apply_filters(
 				'edbs_minutes_link',
-				self::build_link( $minutes_url, $minutes_link_label, $formatted_date, $open_links_new_window, $time_markup ),
+				self::build_link( $minutes_url, $minutes_link_label, $formatted_date, $open_links_new_window, $time_markup, $meeting_title ),
 				$minutes_url,
 				$minutes_link_label,
 				$open_links_new_window,
 				$post_id,
 				$formatted_date,
-				$time_markup
+				$time_markup,
+				$meeting_title
 			)
 			: '<span class="sr-text screen-reader-text">' . esc_html__( 'Minutes not available', 'boardscribe' ) . '</span>';
 
 		$row = [
-			'title'   => esc_html( get_the_title( $post_id ) ),
+			'title'   => esc_html( $meeting_title ),
 			'date'    => $formatted_date,
 			'agenda'  => $meeting_not_held ? esc_html__( 'Meeting not held', 'boardscribe' ) : $agenda_item,
 			'minutes' => $minutes_item,
@@ -542,9 +549,10 @@ class BoardScribeEndpoint {
 	 * @param string $formatted_date Escaped, formatted meeting date (used in the aria-label).
 	 * @param bool   $new_window     Whether to open the link in a new window/tab.
 	 * @param string $time_markup    Escaped time markup for the meeting (used in the aria-label, after the date), or ''. Added in 1.2.0.
+	 * @param string $title          The meeting's title, unescaped, or ''. When set, the aria-label names the meeting ("View Minutes for Committee of the Whole on February 26, 2025") so same-day meetings with different titles get different names. Added in 1.2.1.
 	 * @return string
 	 */
-	public static function build_link( string $url, string $label, string $formatted_date, bool $new_window, string $time_markup = '' ): string {
+	public static function build_link( string $url, string $label, string $formatted_date, bool $new_window, string $time_markup = '', string $title = '' ): string {
 		// $formatted_date arrives esc_html()'d (and possibly wp_kses_post()'d,
 		// via Pro's edbs_meeting_formatted_date override) - decoding entities
 		// back to raw characters before stripping tags avoids double-escaping
@@ -559,6 +567,18 @@ class BoardScribeEndpoint {
 		if ( '' !== $time_for_label ) {
 			/* translators: 1: meeting date, 2: meeting time or time range, e.g. "5:00 pm to 7:00 pm". Tells apart links for meetings on the same day. */
 			$date_for_label = sprintf( __( '%1$s, %2$s', 'boardscribe' ), $date_for_label, $time_for_label );
+		}
+
+		$title_for_label = trim( wp_strip_all_tags( $title ) );
+
+		if ( '' !== $title_for_label ) {
+			if ( false !== stripos( $title_for_label, wp_strip_all_tags( html_entity_decode( $formatted_date, ENT_QUOTES, get_bloginfo( 'charset' ) ) ) ) ) {
+				// The title already carries the date (e.g. the auto-generated "Board Meeting - {date}"), so don't say it twice.
+				$date_for_label = '' !== $time_for_label ? $title_for_label . ', ' . $time_for_label : $title_for_label;
+			} else {
+				/* translators: 1: meeting title, 2: meeting date (and time), e.g. "Committee of the Whole on February 26, 2025". */
+				$date_for_label = sprintf( __( '%1$s on %2$s', 'boardscribe' ), $title_for_label, $date_for_label );
+			}
 		}
 
 		$aria_label = $new_window
