@@ -250,6 +250,15 @@ class BoardScribeEndpointTimeRowTest extends TestCase {
 	}
 
 	/**
+	 * A date written directly against unspaced text (e.g. Japanese) is still recognised.
+	 */
+	public function test_link_label_matches_a_date_next_to_unspaced_text(): void {
+		$link = BoardScribeEndpoint::build_link( 'https://example.com/m.pdf', 'View Minutes', '2026/03/12', false, '', '2026/03/12定例会' );
+
+		$this->assertSame( 'View Minutes for 2026/03/12定例会', $this->label( $link ) );
+	}
+
+	/**
 	 * Two meetings on one day get different link labels.
 	 */
 	public function test_same_day_meetings_get_different_link_labels(): void {
