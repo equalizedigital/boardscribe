@@ -562,6 +562,7 @@ class BoardScribeEndpoint {
 		// decodes the attribute value, instead of an apostrophe.
 		$date_for_label = wp_strip_all_tags( html_entity_decode( $formatted_date, ENT_QUOTES, get_bloginfo( 'charset' ) ) );
 
+		$plain_date     = $date_for_label;
 		$time_for_label = wp_strip_all_tags( html_entity_decode( $time_markup, ENT_QUOTES, get_bloginfo( 'charset' ) ) );
 
 		if ( '' !== $time_for_label ) {
@@ -569,10 +570,11 @@ class BoardScribeEndpoint {
 			$date_for_label = sprintf( __( '%1$s, %2$s', 'boardscribe' ), $date_for_label, $time_for_label );
 		}
 
-		$title_for_label = trim( wp_strip_all_tags( $title ) );
+		// Decoded the same way as the date, so entity-encoded text on one side ("&amp;") still matches the other.
+		$title_for_label = trim( wp_strip_all_tags( html_entity_decode( $title, ENT_QUOTES, get_bloginfo( 'charset' ) ) ) );
 
 		if ( '' !== $title_for_label ) {
-			if ( false !== stripos( $title_for_label, wp_strip_all_tags( html_entity_decode( $formatted_date, ENT_QUOTES, get_bloginfo( 'charset' ) ) ) ) ) {
+			if ( false !== stripos( $title_for_label, $plain_date ) ) {
 				// The title already carries the date (e.g. the auto-generated "Board Meeting - {date}"), so don't say it twice.
 				$date_for_label = '' !== $time_for_label ? $title_for_label . ', ' . $time_for_label : $title_for_label;
 			} else {

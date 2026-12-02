@@ -232,6 +232,15 @@ class BoardScribeEndpointTimeRowTest extends TestCase {
 	}
 
 	/**
+	 * Entity-encoded text in the title still matches the same text in the date.
+	 */
+	public function test_link_label_matches_a_title_date_with_entities(): void {
+		$link = BoardScribeEndpoint::build_link( 'https://example.com/m.pdf', 'View Minutes', 'March 12 &amp; 13, 2026', false, '', 'Board Meeting - March 12 &amp; 13, 2026' );
+
+		$this->assertSame( 'View Minutes for Board Meeting - March 12 & 13, 2026', $this->label( $link ) );
+	}
+
+	/**
 	 * Two meetings on one day get different link labels.
 	 */
 	public function test_same_day_meetings_get_different_link_labels(): void {
