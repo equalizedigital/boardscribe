@@ -241,6 +241,15 @@ class BoardScribeEndpointTimeRowTest extends TestCase {
 	}
 
 	/**
+	 * A date that is only the start of a longer number in the title is still shown.
+	 */
+	public function test_link_label_keeps_a_date_that_is_only_a_prefix_of_the_title_text(): void {
+		$link = BoardScribeEndpoint::build_link( 'https://example.com/m.pdf', 'View Minutes', 'March 1', false, '5:00 pm', 'Board Meeting - March 12' );
+
+		$this->assertSame( 'View Minutes for Board Meeting - March 12 on March 1, 5:00 pm', $this->label( $link ) );
+	}
+
+	/**
 	 * Two meetings on one day get different link labels.
 	 */
 	public function test_same_day_meetings_get_different_link_labels(): void {

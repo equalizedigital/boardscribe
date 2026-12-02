@@ -574,8 +574,8 @@ class BoardScribeEndpoint {
 		$title_for_label = trim( wp_strip_all_tags( html_entity_decode( $title, ENT_QUOTES, get_bloginfo( 'charset' ) ) ) );
 
 		if ( '' !== $title_for_label ) {
-			if ( false !== stripos( $title_for_label, $plain_date ) ) {
-				// The title already carries the date (e.g. the auto-generated "Board Meeting - {date}"), so don't say it twice.
+			if ( '' !== $plain_date && 1 === preg_match( '/(?<![\p{L}\p{N}])' . preg_quote( $plain_date, '/' ) . '(?![\p{L}\p{N}])/iu', $title_for_label ) ) {
+				// The title already carries the whole date, not just a prefix of it like "March 1" in "March 12" (e.g. the auto-generated "Board Meeting - {date}"), so don't say it twice.
 				$date_for_label = '' !== $time_for_label ? $title_for_label . ', ' . $time_for_label : $title_for_label;
 			} else {
 				/* translators: 1: meeting title, 2: meeting date (and time), e.g. "Committee of the Whole on February 26, 2025". */
