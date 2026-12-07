@@ -156,9 +156,9 @@ class BoardScribeEndpointTimeRowTest extends TestCase {
 		);
 
 		$this->assertSame( $plain['date'], $timed['date'] );
-		$this->assertSame( 'View Agenda for 2026/03/12', $this->label( $plain['agenda'] ) );
-		$this->assertSame( 'View Agenda for 2026/03/12, 5:00 pm to 7:00 pm', $this->label( $timed['agenda'] ) );
-		$this->assertSame( 'View Minutes for 2026/03/12, 5:00 pm to 7:00 pm', $this->label( $timed['minutes'] ) );
+		$this->assertSame( 'View Agenda for Regular Meeting on 2026/03/12', $this->label( $plain['agenda'] ) );
+		$this->assertSame( 'View Agenda for Regular Meeting on 2026/03/12, 5:00 pm to 7:00 pm', $this->label( $timed['agenda'] ) );
+		$this->assertSame( 'View Minutes for Regular Meeting on 2026/03/12, 5:00 pm to 7:00 pm', $this->label( $timed['minutes'] ) );
 	}
 
 	/**
@@ -172,28 +172,28 @@ class BoardScribeEndpointTimeRowTest extends TestCase {
 			[ 'hide_time' => true ]
 		);
 
-		$this->assertSame( 'View Agenda for 2026/03/12, 5:00 pm', $this->label( $row['agenda'] ) );
+		$this->assertSame( 'View Agenda for Regular Meeting on 2026/03/12, 5:00 pm', $this->label( $row['agenda'] ) );
 		$this->assertArrayHasKey( 'time', $row );
 	}
 
 	/**
 	 * A callback on edbs_agenda_link / edbs_minutes_link that rebuilds the anchor
-	 * with build_link() can keep the time by passing the filter's seventh argument.
+	 * with build_link() can keep the time by passing the filter's seventh and eighth arguments.
 	 */
 	public function test_link_filters_pass_the_time_markup_so_a_rebuilt_link_keeps_it(): void {
-		$callback = static function ( $link, $url, $label, $new_window, $post_id, $formatted_date, $time_markup ) {
-			return BoardScribeEndpoint::build_link( $url, $label, $formatted_date, $new_window, $time_markup );
+		$callback = static function ( $link, $url, $label, $new_window, $post_id, $formatted_date, $time_markup, $meeting_title ) {
+			return BoardScribeEndpoint::build_link( $url, $label, $formatted_date, $new_window, $time_markup, $meeting_title );
 		};
-		add_filter( 'edbs_agenda_link', $callback, 10, 7 );
-		add_filter( 'edbs_minutes_link', $callback, 10, 7 );
+		add_filter( 'edbs_agenda_link', $callback, 10, 8 );
+		add_filter( 'edbs_minutes_link', $callback, 10, 8 );
 
 		$row = $this->row( $this->create_meeting( array_merge( $this->links, [ 'edbs_meeting_start_time' => '17:00' ] ) ) );
 
 		remove_filter( 'edbs_agenda_link', $callback, 10 );
 		remove_filter( 'edbs_minutes_link', $callback, 10 );
 
-		$this->assertSame( 'View Agenda for 2026/03/12, 5:00 pm', $this->label( $row['agenda'] ) );
-		$this->assertSame( 'View Minutes for 2026/03/12, 5:00 pm', $this->label( $row['minutes'] ) );
+		$this->assertSame( 'View Agenda for Regular Meeting on 2026/03/12, 5:00 pm', $this->label( $row['agenda'] ) );
+		$this->assertSame( 'View Minutes for Regular Meeting on 2026/03/12, 5:00 pm', $this->label( $row['minutes'] ) );
 	}
 
 	/**
@@ -202,7 +202,60 @@ class BoardScribeEndpointTimeRowTest extends TestCase {
 	public function test_link_label_with_a_start_time_only(): void {
 		$row = $this->row( $this->create_meeting( array_merge( $this->links, [ 'edbs_meeting_start_time' => '09:00' ] ) ) );
 
-		$this->assertSame( 'View Agenda for 2026/03/12, 9:00 am', $this->label( $row['agenda'] ) );
+		$this->assertSame( 'View Agenda for Regular Meeting on 2026/03/12, 9:00 am', $this->label( $row['agenda'] ) );
+	}
+
+	/**
+	 * Same-day, same-time meetings with different titles get different labels (PRO-1755).
+	 */
+	public function test_same_day_meetings_with_different_titles_get_different_link_labels(): void {
+		$first  = $this->create_meeting( $this->links );
+		$second = $this->create_meeting( $this->links );
+		wp_update_post(
+			[
+				'ID'         => $second,
+				'post_title' => 'Committee of the Whole',
+			]
+		);
+
+		$this->assertNotSame( $this->label( $this->row( $first )['minutes'] ), $this->label( $this->row( $second )['minutes'] ) );
+		$this->assertSame( 'View Minutes for Committee of the Whole on 2026/03/12', $this->label( $this->row( $second )['minutes'] ) );
+	}
+
+	/**
+	 * A title that already contains the date is not followed by the date again.
+	 */
+	public function test_link_label_does_not_repeat_a_date_the_title_has(): void {
+		$link = BoardScribeEndpoint::build_link( 'https://example.com/m.pdf', 'View Minutes', 'March 12, 2026', false, '', 'Board Meeting - March 12, 2026' );
+
+		$this->assertSame( 'View Minutes for Board Meeting - March 12, 2026', $this->label( $link ) );
+	}
+
+	/**
+	 * Entity-encoded text in the title still matches the same text in the date.
+	 */
+	public function test_link_label_matches_a_title_date_with_entities(): void {
+		$link = BoardScribeEndpoint::build_link( 'https://example.com/m.pdf', 'View Minutes', 'March 12 &amp; 13, 2026', false, '', 'Board Meeting - March 12 &amp; 13, 2026' );
+
+		$this->assertSame( 'View Minutes for Board Meeting - March 12 & 13, 2026', $this->label( $link ) );
+	}
+
+	/**
+	 * A date that is only the start of a longer number in the title is still shown.
+	 */
+	public function test_link_label_keeps_a_date_that_is_only_a_prefix_of_the_title_text(): void {
+		$link = BoardScribeEndpoint::build_link( 'https://example.com/m.pdf', 'View Minutes', 'March 1', false, '5:00 pm', 'Board Meeting - March 12' );
+
+		$this->assertSame( 'View Minutes for Board Meeting - March 12 on March 1, 5:00 pm', $this->label( $link ) );
+	}
+
+	/**
+	 * A date written directly against unspaced text (e.g. Japanese) is still recognised.
+	 */
+	public function test_link_label_matches_a_date_next_to_unspaced_text(): void {
+		$link = BoardScribeEndpoint::build_link( 'https://example.com/m.pdf', 'View Minutes', '2026/03/12', false, '', '2026/03/12定例会' );
+
+		$this->assertSame( 'View Minutes for 2026/03/12定例会', $this->label( $link ) );
 	}
 
 	/**
@@ -225,7 +278,7 @@ class BoardScribeEndpointTimeRowTest extends TestCase {
 			[ 'open_links_new_window' => true ]
 		);
 
-		$this->assertSame( 'View Agenda for 2026/03/12, 5:00 pm (opens in a new window)', $this->label( $row['agenda'] ) );
+		$this->assertSame( 'View Agenda for Regular Meeting on 2026/03/12, 5:00 pm (opens in a new window)', $this->label( $row['agenda'] ) );
 	}
 
 	/**
@@ -242,8 +295,8 @@ class BoardScribeEndpointTimeRowTest extends TestCase {
 		$removed = $this->row( $id );
 		remove_filter( 'edbs_meeting_formatted_time', '__return_empty_string' );
 
-		$this->assertSame( 'View Agenda for TBD', $this->label( $replaced['agenda'] ) );
-		$this->assertSame( 'View Agenda for 2026/03/12', $this->label( $removed['agenda'] ) );
+		$this->assertSame( 'View Agenda for Regular Meeting on TBD', $this->label( $replaced['agenda'] ) );
+		$this->assertSame( 'View Agenda for Regular Meeting on 2026/03/12', $this->label( $removed['agenda'] ) );
 	}
 
 	/**
